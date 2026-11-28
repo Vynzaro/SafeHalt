@@ -94,6 +94,19 @@ if sh "$unpacked/install.sh" --mode system --non-interactive --accept-terms; the
 fi
 sh "$unpacked/install.sh" --mode portable --non-interactive --accept-terms
 
+# Only the explicitly enabled, disposable hosted CI job may exercise system-wide
+# installation. Normal contributor builds never request administrator access.
+if [[ ${SAFEHALT_TEST_SYSTEM_INSTALL:-0} == 1 && ${GITHUB_ACTIONS:-false} == true ]]; then
+    for path in /usr/local/bin/safehalt-next /usr/local/etc/safehalt /usr/local/share/safehalt /var/local/safehalt; do
+        [[ ! -e "$path" && ! -L "$path" ]] || { echo "Unexpected existing system installation: $path" >&2; exit 1; }
+    done
+    sudo -n sh "$unpacked/install.sh" --mode system --non-interactive --accept-terms
+    [[ -x /usr/local/bin/safehalt-next && -f /usr/local/etc/safehalt/safehalt.conf && -f /usr/local/share/safehalt/LICENSE && -d /var/local/safehalt/cache ]]
+    [[ $(stat -c '%u' /usr/local/bin/safehalt-next) == 0 ]]
+    /usr/local/bin/safehalt-next --version
+    printf 'System-wide FHS installation verified on disposable CI runner.\n'
+fi
+
 # Exercise the full-screen wizard and dashboard on real pseudo-terminals.
 # Python is used only by this CI test harness, never by the installed application.
 python3 "$rust_dir/packaging/test-tui.py" "$unpacked" "$stage"

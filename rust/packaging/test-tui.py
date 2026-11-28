@@ -152,6 +152,8 @@ def main():
         session.expect("Engine availability")
         session.send(b"\x1b[B")
         session.expect("passive capability inventory")
+        session.send(b"\x1b[<0;4;11M")
+        session.expect("Live passive sample")
         session.send(b"q")
         session.finish(0)
         assert (destination / "safehalt-next").is_file()

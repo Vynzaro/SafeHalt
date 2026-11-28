@@ -65,6 +65,7 @@ jobs:
       TARGET: ${{ matrix.target }}
       ARCH: ${{ matrix.arch }}
       RUSTFLAGS: '-C target-feature=+crt-static'
+      SAFEHALT_TEST_SYSTEM_INSTALL: '1'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Prepare static target
