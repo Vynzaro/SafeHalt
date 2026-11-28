@@ -45,6 +45,7 @@ install -m 0755 "$binary" "$package_dir/safehalt-next"
 install -m 0755 "$rust_dir/packaging/install.sh" "$package_dir/install.sh"
 install -m 0644 "$rust_dir/packaging/README.md" "$package_dir/README.md"
 install -m 0644 "$repo_root/LICENSE" "$package_dir/LICENSE"
+install -m 0644 "$rust_dir/examples/safehalt.conf" "$package_dir/safehalt.conf"
 printf '%s\n' "$arch" > "$package_dir/TARGET_ARCH"
 printf 'version=%s\ntarget=%s\ncommit=%s\n' \
     "$version" "$target" "$(git -C "$repo_root" rev-parse HEAD)" > "$package_dir/BUILD_INFO"
@@ -55,7 +56,7 @@ git -C "$repo_root" archive --format=tar.gz --prefix=safehalt-next-source/ HEAD 
 
 (
     cd "$package_dir"
-    sha256sum safehalt-next install.sh README.md LICENSE TARGET_ARCH BUILD_INFO SOURCE.tar.gz > SHA256SUMS
+    sha256sum safehalt-next install.sh README.md LICENSE safehalt.conf TARGET_ARCH BUILD_INFO SOURCE.tar.gz > SHA256SUMS
 )
 tar -czf "$dist_dir/$package_name.tar.gz" -C "$stage" "$package_name"
 (
@@ -70,42 +71,31 @@ tar -xzf "$dist_dir/$package_name.tar.gz" -C "$stage/unpacked"
 unpacked="$stage/unpacked/$package_name"
 (cd "$unpacked" && sha256sum -c SHA256SUMS)
 "$unpacked/safehalt-next" --version
+export XDG_CONFIG_HOME="$stage/xdg-config"
+export XDG_DATA_HOME="$stage/xdg-data"
+export XDG_STATE_HOME="$stage/xdg-state"
+export XDG_CACHE_HOME="$stage/xdg-cache"
 sh "$unpacked/install.sh" --dest "$stage/installed" --non-interactive --accept-terms
+[[ -f "$XDG_CONFIG_HOME/safehalt/safehalt.conf" && -f "$XDG_DATA_HOME/safehalt/LICENSE" ]]
+[[ -d "$XDG_STATE_HOME/safehalt" && -d "$XDG_CACHE_HOME/safehalt" ]]
 "$stage/installed/safehalt-next" doctor
 "$stage/installed/safehalt-next" performance status
 "$stage/installed/safehalt-next" test
+printf '\n# Preserve user configuration on reinstall\n' >> "$XDG_CONFIG_HOME/safehalt/safehalt.conf"
 sh "$unpacked/install.sh" --dest "$stage/installed" --non-interactive --accept-terms
+grep -Fq 'Preserve user configuration on reinstall' "$XDG_CONFIG_HOME/safehalt/safehalt.conf"
 
-# Exercise the default installer and dashboard in real pseudo-terminals.
-printf -v wizard_command 'sh %q --dest %q' "$unpacked/install.sh" "$stage/wizard-installed"
-printf 'a\n1\ni\nl\n3\n\nq\n' | \
-    env -u NO_COLOR TERM=xterm-256color COLUMNS=68 script -qec "$wizard_command" /dev/null \
-    > "$stage/wizard.log"
-[[ -x "$stage/wizard-installed/safehalt-next" ]]
-grep -Fq 'TERMS AND SCOPE' "$stage/wizard.log"
-grep -Fq 'INSTALLATION  /  COMPLETE' "$stage/wizard.log"
-grep -Fq 'ENGINE STATUS' "$stage/wizard.log"
-grep -Fq 'SafeHalt session closed' "$stage/wizard.log"
-grep -Fq $'\033[1;38;5;45m' "$stage/wizard.log"
-
-printf -v decline_command 'sh %q --dest %q' "$unpacked/install.sh" "$stage/declined"
-if printf 'd\n' | env NO_COLOR=1 TERM=xterm-256color script -qec "$decline_command" /dev/null > "$stage/decline.log"; then
-    echo 'Declining installation unexpectedly succeeded' >&2
-    exit 1
-else
-    [[ $? -eq 3 ]]
-fi
-[[ ! -e "$stage/declined" ]]
-grep -Fq 'No installation changes were made' "$stage/decline.log"
-if grep -Fq $'\033' "$stage/decline.log"; then
-    echo 'NO_COLOR output unexpectedly contains terminal control sequences' >&2
+# Check the global plan without modifying the CI runner's global filesystem.
+system_plan=$(sh "$unpacked/install.sh" --mode system --plan)
+[[ "$system_plan" == *'/usr/local/bin/safehalt-next'* && "$system_plan" == *'/usr/local/etc/safehalt/safehalt.conf'* && "$system_plan" == *'/var/local/safehalt'* ]]
+if sh "$unpacked/install.sh" --mode system --non-interactive --accept-terms; then
+    echo 'System installation unexpectedly succeeded without administrator authorization' >&2
     exit 1
 fi
+sh "$unpacked/install.sh" --mode portable --non-interactive --accept-terms
 
-printf -v dashboard_command '%q' "$stage/wizard-installed/safehalt-next"
-printf 'q\n' | env NO_COLOR=1 TERM=xterm-256color script -qec "$dashboard_command" /dev/null > "$stage/dashboard.log"
-grep -Fq 'DASHBOARD' "$stage/dashboard.log"
-grep -Fq 'SafeHalt session closed' "$stage/dashboard.log"
-printf 'Interactive installer, decline path, launch, and dashboard verified.\n'
+# Exercise the full-screen wizard and dashboard on real pseudo-terminals.
+# Python is used only by this CI test harness, never by the installed application.
+python3 "$rust_dir/packaging/test-tui.py" "$unpacked" "$stage"
 
 printf 'Package verified: %s\n' "$dist_dir/$package_name.tar.gz"

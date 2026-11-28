@@ -4,7 +4,7 @@ This document describes the planned architecture of SafeHalt. The `rust/` direct
 
 ## Engines and responsibilities
 
-| ID | Engine | Responsibility | Current status (alpha.3) |
+| ID | Engine | Responsibility | Current status (alpha.4) |
 |---|---|---|---|
 | SHC | Core | CLI and TUI, configuration, coordination, diagnostics, and authorization. | Terminal dashboard, interactive installer, CLI and configuration validation |
 | SDE | Detection | Threat observations and reports, supported by evidence and an assessment of confidence. | Synthetic assessment; no scanner yet |
@@ -31,7 +31,7 @@ Calibration must adapt to the individual computer instead of relying on universa
 
 ## Dependency strategy
 
-The initial Cargo package uses only the Rust standard library. Evaluate `clap`, `serde`, `toml`, `tracing`, `sysinfo`, `yara-x`, `reqwest` with `rustls`, and `redb` as specific needs arise. C and C++ integrations, such as ClamAV or hwloc, are optional. Review the security, licensing, and resource requirements of native code before introducing it.
+The initial Cargo package used only the Rust standard library. Alpha.4 introduces Ratatui and Crossterm for the terminal interface, pinned with a Cargo lockfile. Evaluate `clap`, `serde`, `toml`, `tracing`, `sysinfo`, `yara-x`, `reqwest` with `rustls`, and `redb` as specific needs arise. C and C++ integrations, such as ClamAV or hwloc, are optional. Review the security, licensing, and resource requirements of native code before introducing it.
 
 ## Distribution and installation
 
@@ -43,7 +43,9 @@ The release workflow verifies the entire package set. A version tag matching the
 
 ## Terminal experience
 
-The `0.4.0-alpha.3` interface uses the Rust standard library for a line-driven terminal dashboard and a matching POSIX shell wizard for installation. It supports colored or plain text and requires no terminal framework or additional runtime. The dashboard only presents implemented, read-only and simulated features; it does not create a background service or grant permission to perform protection operations. Direct commands retain plain output for scripts and automated tests. The installer presents the license and scope, verifies the package, allows selection of a user-writable destination, and requires confirmation before copying or replacing the executable.
+The `0.4.0-alpha.4` interface uses Ratatui and Crossterm for a full-screen dashboard and installation wizard. A minimal shell entry point verifies the package and owns the installation path plan and copying operations. The Rust interface displays the plan before confirmation, shares a consistent palette, supports keyboard and mouse navigation, and restores the terminal on exit. Static pages wait for input; the selected performance page refreshes passive measurements every two seconds. Direct commands retain plain output for scripts and automated tests.
+
+Personal installation follows the XDG base directory specification. Explicitly authorized system installation follows the FHS local hierarchy, and portable execution makes no installation changes. Existing configuration is preserved across updates. The current libraries are compiled into the executable, so no independent runtime library installation is necessary. Future indispensable external dependencies must be resolved during setup rather than when the dashboard starts.
 
 ## Protection and recovery
 

@@ -33,7 +33,7 @@ Rust is the primary language. C and C++ may be used where a mature dependency, a
 | SH-07 | P1 | SPE | Measure resource usage on modest hardware under different workloads. | Pending |
 | SH-08 | P1 | SDE | Evaluate local engines with harmless files and legitimate software. | Pending |
 | SH-09 | P1 | SRV / SPT | Validate recovery and authorization requirements before enabling real operations. | Pending |
-| SH-10 | P1 | SHC | Develop an interactive CLI/TUI dashboard and terminal installation wizard. | Included in alpha.3; additional language support and removal workflow remain planned |
+| SH-10 | P1 | SHC | Develop an interactive CLI/TUI dashboard and terminal installation wizard. | Full-screen Ratatui interface and personal/system/portable installation in alpha.4; additional languages and removal workflow remain planned |
 | SH-11 | P0 | SHC | Build self-contained native Linux packages with a user-level installer and corresponding source. | Packages and installation verified on native x86_64 and aarch64 runners |
 
 These IDs are planning references, not GitHub issue numbers. Create issues for individual deliverables and milestones as each phase is approved, avoiding duplicate work.

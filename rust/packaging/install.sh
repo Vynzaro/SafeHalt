@@ -1,249 +1,155 @@
 #!/bin/sh
-# Interactive installer for the supplied prebuilt SafeHalt Next package.
+# Verify the package before launching its terminal wizard or installation backend.
 set -eu
 
-interactive=false
-non_interactive=false
-accept_terms=false
+fail() { printf 'SafeHalt installation: %s\n' "$1" >&2; exit 1; }
+
+mode=personal
+destination=''
 replace=false
-accent=''
-muted=''
-warning=''
-success=''
-reset=''
-enhanced=false
-version='Prebuilt package'
-
-fail() {
-    printf '%s[ERROR]%s %s\n' "$warning" "$reset" "$1" >&2
-    exit 1
-}
-
-cancel() {
-    printf '\n%s[CANCELLED]%s No installation changes were made.\n' "$warning" "$reset"
-    exit 3
-}
-
-screen() {
-    [ "$interactive" = true ] || return 0
-    if [ "$enhanced" = true ]; then
-        printf '\033[2J\033[H'
-        top_left='╭' top_right='╮' bottom_left='╰' bottom_right='╯' edge='│' bar='─'
-    else
-        top_left='+' top_right='+' bottom_left='+' bottom_right='+' edge='|' bar='-'
-    fi
-    width=${COLUMNS:-68}
-    case "$width" in ''|*[!0-9]*) width=68 ;; esac
-    if [ "$width" -lt 30 ]; then width=30; fi
-    if [ "$width" -gt 96 ]; then width=96; fi
-    rule=''
-    index=0
-    while [ "$index" -lt "$((width - 2))" ]; do
-        rule=$rule$bar
-        index=$((index + 1))
-    done
-    printf '%s%s%s%s\n' "$accent" "$top_left" "$rule" "$top_right"
-    printf '%s %-*s %s\n' "$edge" "$((width - 4))" 'SAFEHALT  /  NEXT' "$edge"
-    printf '%s %-*s %s\n' "$edge" "$((width - 4))" "$version" "$edge"
-    printf '%s%s%s%s\n' "$bottom_left" "$rule" "$bottom_right" "$reset"
-    printf '  %s%s%s\n' "$accent" "$1" "$reset"
-    printf '  %sLINUX ENDPOINT SECURITY  /  EXPERIMENTAL%s\n\n' "$muted" "$reset"
-}
-
-prompt() {
-    printf '  %s%s%s' "$accent" "$1" "$reset"
-    IFS= read -r answer || cancel
-}
-
-terms_screen() {
-    screen 'INSTALLATION  /  02 OF 04  /  TERMS AND SCOPE'
-    printf '  %s[OK]%s Verified prebuilt package: %s\n\n' "$success" "$reset" "$package_arch"
-    printf '%s\n' \
-        '  SafeHalt is free software under GPL-3.0-or-later.' \
-        '  The full license is included in LICENSE.' \
-        '  This experimental version provides observation and simulation only.' \
-        '  It does not run an antivirus, perform real protection operations,' \
-        '  request elevated privileges, or contact reputation providers.' \
-        '' \
-        '  Installation copies the prebuilt program to a user-writable directory.' \
-        '  No system packages, compilers or background services are installed.' \
-        '' \
-        '  Confirm that you have read this information and wish to continue.' \
-        '  Continuing does not restrict your rights under the GPL license.' \
-        '' \
-        '  [R] Read the complete license' \
-        '  [A] Accept and continue' \
-        '  [D] Decline and exit' \
-        ''
-}
-
-destination=${HOME:?HOME is not set}/.local/bin
+unattended=false
+consent=false
+plan=false
 while [ "$#" -gt 0 ]; do
     case "$1" in
-        --dest)
-            [ "$#" -ge 2 ] || fail '--dest requires a directory'
-            destination=$2
-            shift 2
-            ;;
-        --replace)
-            replace=true
-            shift
-            ;;
-        --non-interactive)
-            non_interactive=true
-            shift
-            ;;
-        --accept-terms)
-            accept_terms=true
-            shift
-            ;;
+        --mode) [ "$#" -ge 2 ] || fail '--mode requires a value'; mode=$2; shift 2 ;;
+        --dest) [ "$#" -ge 2 ] || fail '--dest requires a directory'; destination=$2; shift 2 ;;
+        --replace) replace=true; shift ;;
+        --non-interactive) unattended=true; shift ;;
+        --accept-terms) consent=true; shift ;;
+        --plan) plan=true; shift ;;
         --help)
-            printf '%s\n' 'Usage: sh install.sh [--dest DIRECTORY] [--replace]' \
-                'Unattended: sh install.sh --non-interactive --accept-terms [--dest DIRECTORY] [--replace]'
-            exit 0
-            ;;
+            printf '%s\n' 'Usage: sh install.sh [--mode personal|system|portable] [--dest DIRECTORY]' \
+                'Unattended: --non-interactive --accept-terms [--replace]' \
+                'Preview paths without installing: --plan'
+            exit 0 ;;
         *) fail "Unknown option: $1" ;;
     esac
 done
 
-if [ "$non_interactive" = true ]; then
-    [ "$accept_terms" = true ] || fail 'Unattended installation requires --accept-terms'
-elif [ -t 0 ] && [ -t 1 ]; then
-    interactive=true
-    if [ -z "${NO_COLOR+x}" ] && [ -n "${TERM:-}" ] && [ "$TERM" != dumb ]; then
-        enhanced=true
-        accent=$(printf '\033[1;38;5;45m')
-        muted=$(printf '\033[38;5;245m')
-        warning=$(printf '\033[1;38;5;214m')
-        success=$(printf '\033[1;38;5;82m')
-        reset=$(printf '\033[0m')
-    fi
-else
-    fail 'Open an interactive terminal, or use --non-interactive --accept-terms'
-fi
-
-screen 'INSTALLATION  /  01 OF 04  /  PACKAGE CHECK'
-[ -n "$destination" ] || fail 'Installation directory must not be empty'
-[ "$(uname -s)" = Linux ] || fail 'This package is for Linux'
-[ "$(id -u)" -ne 0 ] || fail 'Run the installer as a regular user, without sudo'
-
+case "$mode" in personal|system|portable) ;; *) fail 'Invalid installation mode' ;; esac
+[ -z "$destination" ] || [ "$mode" = personal ] || fail '--dest is only available for personal installations'
+[ "$(uname -s)" = Linux ] || fail 'This package requires Linux'
+uid=$(id -u)
 package_dir=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
-for required in safehalt-next TARGET_ARCH BUILD_INFO LICENSE SHA256SUMS; do
-    [ -f "$package_dir/$required" ] || fail "Package is missing $required"
+for file in safehalt-next install.sh TARGET_ARCH BUILD_INFO LICENSE README.md safehalt.conf SHA256SUMS; do
+    [ -f "$package_dir/$file" ] || fail "Package is missing $file"
 done
-
 package_arch=$(cat "$package_dir/TARGET_ARCH")
-case "$package_arch" in
-    x86_64|aarch64) ;;
-    *) fail 'Unsupported package architecture' ;;
-esac
+case "$package_arch" in x86_64|aarch64) ;; *) fail 'Unsupported package architecture' ;; esac
 [ "$(uname -m)" = "$package_arch" ] || fail "This package requires $package_arch"
-
-# Check the contents before writing anything outside the package directory.
-printf '  Checking package integrity and architecture...\n'
 if ! verification=$(cd "$package_dir" && sha256sum -c SHA256SUMS 2>&1); then
     printf '%s\n' "$verification" >&2
     fail 'Package checksum verification failed'
 fi
-package_version=$(awk -F= '$1 == "version" {print $2; exit}' "$package_dir/BUILD_INFO")
-case "$package_version" in ''|*[!0-9A-Za-z.-]*) fail 'Invalid package version' ;; esac
-version=v$package_version
-printf '  %s[OK]%s Package verified (%s).\n' "$success" "$reset" "$package_arch"
 
-if [ "$interactive" = true ]; then
-    terms_screen
-    while :; do
-        prompt 'Select [R, A, D] > '
-        case "$answer" in
-            a|A) break ;;
-            d|D|q|Q|'') cancel ;;
-            r|R)
-                screen 'LICENSE  /  GPL-3.0-OR-LATER'
-                cat "$package_dir/LICENSE"
-                printf '\n'
-                prompt 'Press Enter to return to the installer > '
-                terms_screen
-                ;;
-            *) printf '  Select R, A or D.\n' ;;
-        esac
-    done
-
-    screen 'INSTALLATION  /  03 OF 04  /  LOCATION'
-    printf '  Current destination:\n    %s\n\n' "$destination"
-    printf '%s\n' '  [1] Use this location' '  [2] Choose another directory' '  [Q] Cancel' ''
-    while :; do
-        prompt 'Select [1, 2, Q] > '
-        case "$answer" in
-            1|'') break ;;
-            2)
-                prompt 'Directory (absolute or relative path) > '
-                [ -n "$answer" ] || { printf '  A directory is required.\n'; continue; }
-                case "$answer" in
-                    '~/'*) destination="$HOME/${answer#??}" ;;
-                    *) destination=$answer ;;
-                esac
-                break
-                ;;
-            q|Q) cancel ;;
-            *) printf '  Select one of the displayed options.\n' ;;
-        esac
-    done
+# The interactive wizard lives in the verified prebuilt binary. A child backend
+# invocation is explicit and non-interactive; it never requests elevation.
+if [ "$plan" = false ] && [ "$unattended" = false ]; then
+    [ -t 0 ] && [ -t 1 ] || fail 'Open a terminal or use --non-interactive --accept-terms'
+    [ "${TERM:-dumb}" != dumb ] || fail 'A full-screen terminal is required; unattended mode is available'
+    if [ "$uid" -eq 0 ] && [ "$mode" != system ]; then
+        fail 'Administrator installation requires the explicit --mode system option'
+    fi
+    set -- install-ui --mode "$mode"
+    if [ -n "$destination" ]; then set -- "$@" --dest "$destination"; fi
+    if [ "$replace" = true ]; then set -- "$@" --replace; fi
+    exec "$package_dir/safehalt-next" "$@"
 fi
 
-installed=$destination/safehalt-next
-if [ -L "$installed" ] || { [ -e "$installed" ] && [ ! -f "$installed" ]; }; then
-    fail 'The destination is not a regular file'
+if [ "$plan" = false ]; then
+    [ "$consent" = true ] || fail 'Unattended installation requires --accept-terms'
 fi
-operation=install
+
+xdg_base() {
+    case "$1" in /*) printf '%s\n' "$1" ;; *) printf '%s\n' "$2" ;; esac
+}
+
+case "$mode" in
+    personal)
+        [ "$uid" -ne 0 ] || fail 'Personal installation must use a regular user account'
+        user_home=${HOME:?HOME is not set}
+        case "$user_home" in /*) ;; *) fail 'HOME must be an absolute path' ;; esac
+        bin_dir=${destination:-$user_home/.local/bin}
+        case "$bin_dir" in /*) ;; *) bin_dir=$PWD/$bin_dir ;; esac
+        config_dir=$(xdg_base "${XDG_CONFIG_HOME:-}" "$user_home/.config")/safehalt
+        data_dir=$(xdg_base "${XDG_DATA_HOME:-}" "$user_home/.local/share")/safehalt
+        state_dir=$(xdg_base "${XDG_STATE_HOME:-}" "$user_home/.local/state")/safehalt
+        cache_dir=$(xdg_base "${XDG_CACHE_HOME:-}" "$user_home/.cache")/safehalt
+        authorization='Regular user'
+        config_mode=0600
+        umask 077
+        ;;
+    system)
+        bin_dir=/usr/local/bin
+        config_dir=/usr/local/etc/safehalt
+        data_dir=/usr/local/share/safehalt
+        state_dir=/var/local/safehalt
+        cache_dir=/var/local/safehalt/cache
+        authorization='Administrator required'
+        if [ "$uid" -eq 0 ]; then authorization='Administrator authorized'; fi
+        config_mode=0644
+        umask 022
+        ;;
+    portable)
+        [ "$uid" -ne 0 ] || fail 'Portable mode does not require administrator privileges'
+        printf 'Mode: Portable\nExecutable: %s/safehalt-next\nAction: run from the extracted package\n' "$package_dir"
+        printf 'Configuration: package example (read-only)\nResources: bundled\nPersistence: none\nLibraries: linked into executable\nAuthorization: Regular user\n'
+        if [ "$plan" = false ]; then printf 'Portable mode ready; no installation changes made.\n'; fi
+        exit 0
+        ;;
+esac
+
+installed=$bin_dir/safehalt-next
+config_file=$config_dir/safehalt.conf
+check_file() {
+    if [ -L "$1" ] || { [ -e "$1" ] && [ ! -f "$1" ]; }; then
+        fail "Refusing non-regular destination: $1"
+    fi
+}
+for file in "$installed" "$config_file" "$data_dir/README.md" "$data_dir/LICENSE" "$data_dir/BUILD_INFO"; do
+    check_file "$file"
+done
+
+action=install
 if [ -f "$installed" ]; then
     if cmp -s -- "$package_dir/safehalt-next" "$installed" && [ -x "$installed" ]; then
-        operation=existing
+        action=existing
     else
-        operation=update
-        if [ "$interactive" = false ] && [ "$replace" = false ]; then
-            fail 'A different binary exists. Use --replace to update it explicitly.'
-        fi
+        action=update
     fi
 fi
+printf 'Mode: %s\nExecutable: %s\nConfiguration: %s\nResources: %s\nState: %s\nCache: %s\n' \
+    "$mode" "$installed" "$config_file" "$data_dir" "$state_dir" "$cache_dir"
+printf 'Libraries: linked into executable\nAuthorization: %s\nAction: %s\n' "$authorization" "$action"
+if [ -f "$config_file" ]; then printf 'Existing configuration: preserve\n'; fi
+[ "$plan" = false ] || exit 0
 
-if [ "$interactive" = true ]; then
-    screen 'INSTALLATION  /  04 OF 04  /  CONFIRM'
-    printf '  Version:       %s\n  Architecture:  %s\n  Destination:   %s\n' "$version" "$package_arch" "$installed"
-    printf '  Privileges:    regular user\n  Dependencies:  none beyond standard Linux utilities\n\n'
-    if [ "$operation" = update ]; then
-        printf '  %sAn existing executable will be replaced only with your approval.%s\n\n' "$warning" "$reset"
-        printf '%s\n' '  [U] Confirm update' '  [Q] Cancel' ''
-        while :; do
-            prompt 'Select [U, Q] > '
-            case "$answer" in u|U) break ;; q|Q|'') cancel ;; *) printf '  Select U or Q.\n' ;; esac
+if [ "$mode" = system ]; then
+    [ "$uid" -eq 0 ] || fail 'System installation requires explicit administrator authorization; rerun with sudo sh install.sh --mode system'
+    # Do not create privileged files through symbolic-link directory components.
+    for directory in "$bin_dir" "$config_dir" "$data_dir" "$state_dir" "$cache_dir"; do
+        component=$directory
+        while [ "$component" != / ]; do
+            [ ! -L "$component" ] || fail "Symbolic-link system directory refused: $component"
+            component=$(dirname "$component")
         done
-    else
-        if [ "$operation" = existing ]; then
-            printf '  The same version is already installed. No replacement is needed.\n\n'
-        fi
-        printf '%s\n' '  [I] Continue installation' '  [Q] Cancel' ''
-        while :; do
-            prompt 'Select [I, Q] > '
-            case "$answer" in i|I) break ;; q|Q|'') cancel ;; *) printf '  Select I or Q.\n' ;; esac
-        done
-    fi
+    done
 fi
+[ "$action" != update ] || [ "$replace" = true ] || fail 'A different executable exists. Explicit replacement is required.'
 
-if [ "$operation" != existing ]; then
-    mkdir -p -- "$destination"
-    printf '  Copying the verified prebuilt executable...\n'
+for directory in "$bin_dir" "$config_dir" "$data_dir" "$state_dir" "$cache_dir"; do
+    mkdir -p -- "$directory"
+done
+# Preserve settings during upgrades and install only files belonging to SafeHalt.
+if [ ! -f "$config_file" ]; then
+    install -m "$config_mode" -- "$package_dir/safehalt.conf" "$config_file"
+fi
+for file in README.md LICENSE BUILD_INFO; do
+    install -m 0644 -- "$package_dir/$file" "$data_dir/$file"
+done
+if [ "$action" != existing ]; then
     install -m 0755 -- "$package_dir/safehalt-next" "$installed"
 fi
-
-screen 'INSTALLATION  /  COMPLETE'
-printf '  %s[OK]%s SafeHalt Next is ready.\n\n' "$success" "$reset"
-printf '  Installed executable: %s\n' "$installed"
-"$installed" --version
-printf '  No compiler or additional package installation required.\n'
-if [ "$interactive" = true ]; then
-    printf '\n  [L] Launch SafeHalt dashboard\n  [Q] Finish\n\n'
-    printf '  %sSelect [L, Q] > %s' "$accent" "$reset"
-    if IFS= read -r answer; then
-        case "$answer" in l|L) exec "$installed" ui ;; esac
-    fi
-fi
+printf 'Installation complete. The prebuilt binary, configuration and resources are ready.\n'
+printf 'Installed executable: %s\n' "$installed"

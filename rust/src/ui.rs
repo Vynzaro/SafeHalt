@@ -217,6 +217,9 @@ pub fn interactive_terminal() -> bool {
 }
 
 pub fn launch() -> io::Result<()> {
+    if interactive_terminal() && env::var("TERM").is_ok_and(|term| term != "dumb") {
+        return crate::tui::launch();
+    }
     let theme = Theme::terminal();
     let mut input = io::stdin().lock();
     let mut output = io::stdout().lock();

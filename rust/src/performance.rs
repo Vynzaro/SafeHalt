@@ -41,6 +41,10 @@ fn parse_loadavg(input: &str) -> Option<[f64; 3]> {
         .then_some(values)
 }
 
+pub fn memory_snapshot() -> Option<Memory> {
+    fs::read_to_string("/proc/meminfo").ok().and_then(|input| parse_meminfo(&input))
+}
+
 pub fn report_lines() -> Vec<String> {
     let mut lines = vec!["Passive performance snapshot (no load generated)".into()];
     lines.push(match std::thread::available_parallelism() {

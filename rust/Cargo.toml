@@ -1,8 +1,8 @@
 [package]
 name = "safehalt-next"
-version = "0.4.0-alpha.3"
+version = "0.4.0-alpha.4"
 edition = "2021"
-rust-version = "1.75"
+rust-version = "1.88"
 license = "GPL-3.0-or-later"
 description = "Read-only SafeHalt foundation and simulation CLI for Linux"
 publish = false
@@ -12,3 +12,5 @@ name = "safehalt-next"
 path = "src/main.rs"
 
 [dependencies]
+crossterm = "=0.29.0"
+ratatui = { version = "=0.30.2", default-features = false, features = ["crossterm_0_29", "layout-cache"] }
