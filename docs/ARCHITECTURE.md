@@ -1,42 +1,42 @@
-# SafeHalt — arquitectura / architecture
+# SafeHalt — Architecture
 
-Esta arquitectura es el diseño objetivo. `rust/` contiene solamente la primera base de observación, no una implementación de los seis motores completos.
+This document describes the planned architecture of SafeHalt. The `rust/` directory currently contains an independent, observation-only foundation. It does not yet implement all six engines in full.
 
-## Motores y responsabilidades
+## Engines and responsibilities
 
-| Sigla | Engine | Responsabilidad | Estado alpha.2 |
+| ID | Engine | Responsibility | Current status (alpha.2) |
 |---|---|---|---|
-| SHC | Core | CLI/TUI, configuración, coordinación, diagnóstico y autorizaciones. | CLI y validación preliminares |
-| SDE | Detection | Observaciones e informes de amenazas, con evidencias y límites de confianza. | Evaluación sintética (sin escáner) |
-| SRE | Reputation | Consultar fuentes externas y mantener una caché limitada de resultados. | Tipos de datos y frescura; sin cliente de red ni persistencia |
-| SPT | Protection | Gestión de perfiles de protección local autorizados. | Diseño; sin ejecución |
-| SRV | Recovery | Validación y restauración autorizada del estado y los datos. | Diseño; sin restauraciones reales |
-| SPE | Performance | Inventario, medición y reparto adaptativo de recursos. | Inventario y muestra pasiva |
+| SHC | Core | CLI and TUI, configuration, coordination, diagnostics, and authorization. | Initial CLI and configuration validation |
+| SDE | Detection | Threat observations and reports, supported by evidence and an assessment of confidence. | Synthetic assessment; no scanner yet |
+| SRE | Reputation | Consult external sources and maintain a limited cache of results. | Data types and freshness checks; no network client or persistent storage yet |
+| SPT | Protection | Manage authorized local protection profiles. | Design only |
+| SRV | Recovery | Validate and restore system state and data through authorized operations. | Design only |
+| SPE | Performance | Hardware inventory, performance measurement, and adaptive resource management. | Passive inventory and measurements |
 
-Los motores son módulos lógicos; no requieren seis procesos residentes. Comenzar con un paquete Cargo y separar crates cuando existan límites de responsabilidad o necesidades de distribución que lo justifiquen.
+The engines are logical modules within the same application. They do not require six separate background processes. Development begins with one Cargo package; separate crates may be introduced when their responsibilities or distribution requirements justify them.
 
-## External reputation / reputación externa
+## External reputation
 
-El proveedor es externo. La reputación no se infiere localmente a partir del nombre del proceso, un consumo elevado o la ausencia de coincidencias. La consulta deberá ser parte de la evaluación de una observación que se pretenda clasificar como amenaza; para evitar consultas redundantes se podrán reutilizar resultados vigentes. Si falla una consulta o no existe un registro, el resultado es `Unavailable` o `Unknown`, nunca un veredicto malicioso ni benigno.
+Reputation information comes from external providers. A process name, high resource usage, or the absence of a match cannot establish reputation on its own. A reputation check must be part of the assessment before an observation is classified as a threat. Valid cached results may be reused to avoid unnecessary requests. If a provider cannot be reached or has no record, the result is `Unavailable` or `Unknown`.
 
-La futura caché conserva únicamente SHA-256, proveedor, resultado normalizado, fecha de consulta y expiración. No almacena rutas, contenido de archivos, inventario de aplicaciones o bases completas de inteligencia. Las credenciales de servicios deben gestionarse aparte de los resultados de reputación.
+The future local cache stores only the SHA-256 hash, provider, normalized result, query date, and expiry date. It does not store file paths, file contents, application inventories, or complete threat intelligence databases. Provider credentials must be managed separately from reputation records.
 
-Evaluar la documentación y términos de MalwareBazaar, VirusTotal y fuentes oficiales de procedencia. No seleccionar un servicio incompatible con las condiciones de uso, la privacidad o el volumen previsto de consultas. Las consultas por identificador y las cargas de contenido son operaciones distintas: las cargas automáticas quedan excluidas.
+Evaluate the documentation and terms of MalwareBazaar, VirusTotal, and official software sources before adopting them. A provider must meet the project's privacy requirements and expected request volume, and its terms must permit the intended use. Lookup requests and file uploads are separate operations. Automatic file uploads are excluded.
 
-## Performance / rendimiento
+## Performance
 
-Separar la observación de las pruebas de esfuerzo y de la evaluación de amenazas. Un alto consumo de CPU, RAM, I/O o red no es por sí solo evidencia de malware. Ejemplos de software legítimo que se deben incluir en pruebas: Lutris, Prism Launcher, Chrome, Wine y aplicaciones de juegos.
+Keep passive observation, stress testing, and threat assessment separate. High CPU, RAM, disk, or network usage alone is insufficient evidence of malware. Testing should include legitimate software such as Lutris, Prism Launcher, Chrome, Wine, and games.
 
-La calibración aprende del equipo, no de un límite universal de consumo. Medir primero sin SafeHalt (línea base), luego en reposo, uso normal y con aplicaciones abiertas. Considerar la capacidad disponible, presión de recursos, temperatura y batería. Las pruebas activas de hardware, si se incorporan, serán voluntarias, acotadas y progresivas; componentes ausentes o no observables se omiten o reportan como no disponibles. No confundir capacidad sin usar con permiso para saturar el equipo.
+Calibration must adapt to the individual computer instead of relying on universal resource limits. Establish a baseline without SafeHalt, then measure idle conditions, regular use, and competing application workloads. Consider available capacity, resource pressure, temperature, and battery status. Any future active hardware tests must be optional, bounded, and progressive. Components that are absent or cannot be measured should be skipped or reported as unavailable. Unused capacity does not justify saturating the computer.
 
-## Dependency strategy / dependencias
+## Dependency strategy
 
-El primer paquete Cargo usa solamente la biblioteca estándar. Posteriormente evaluar `clap`, `serde`, `toml`, `tracing`, `sysinfo`, `yara-x`, `reqwest` con `rustls` y `redb` según necesidad comprobada. C/C++ (por ejemplo ClamAV o hwloc) son posibles integraciones, no requisitos obligatorios. Cualquier código nativo requiere una revisión de seguridad, licencias y consumo antes de incluirse.
+The initial Cargo package uses only the Rust standard library. Evaluate `clap`, `serde`, `toml`, `tracing`, `sysinfo`, `yara-x`, `reqwest` with `rustls`, and `redb` as specific needs arise. C and C++ integrations, such as ClamAV or hwloc, are optional. Review the security, licensing, and resource requirements of native code before introducing it.
 
-## Protection and recovery / protección y recuperación
+## Protection and recovery
 
-Los perfiles de protección son una parte del diseño, independientes de los informes de detección. Un informe de amenaza no ejecuta operaciones por sí mismo. Las modificaciones del sistema y los datos requieren autorización explícita del propietario, deben tener un alcance delimitado y un proceso de recuperación validado. La política del repositorio excluye activación remota, ejecución encubierta y destrucción de datos o claves.
+Protection profiles are separate from detection reports. A threat report alone does not execute protection operations. Changes to the system or its data require the owner's explicit authorization, a defined scope, and a verified recovery process. The repository's security policy excludes remote activation, covert execution, irreversible deletion, and encryption-key destruction.
 
-## Pruebas
+## Testing
 
-Cada módulo nuevo define su contrato, casos de indisponibilidad, invariantes y evidencia de funcionamiento. El código debe mantener activa la separación entre análisis y operaciones con efectos reales. En particular, un fallo de reputación, un consumo elevado o una observación aislada no justifican una medida disruptiva.
+Every new module must define its expected behavior, failure conditions, invariants, and evidence of correct operation. The implementation must preserve the separation between analysis and operations that change system state. A reputation service failure, high resource usage, or an isolated observation cannot justify a disruptive response.

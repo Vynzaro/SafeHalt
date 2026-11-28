@@ -1,25 +1,21 @@
-# Security model / modelo de seguridad
+# SafeHalt — Security Model
 
-SafeHalt is a local security project for an authorized Linux workstation owner. This document distinguishes the legacy Python tool from the independent experimental Rust foundation. The legacy README describes its existing features; this document is not a fresh audit or a guarantee that any real protection or recovery works on a given system.
+SafeHalt is a local security project intended for authorized Linux workstation owners. This document defines the project's security scope and trust boundaries. The original Python implementation and the independent experimental Rust foundation have different capabilities. The original README describes the Python implementation, but this document does not constitute a new audit or guarantee the effectiveness of its protection or recovery features on a particular system.
 
 ## Trust and scope
 
-- The owner authorizes operations and decides which resources are in scope.
-- The system must report unverified or unavailable capabilities rather than claiming success.
-- Detection and reputation results are evidence for review, not authorization and not proof of safety.
-- Explicitly distinguish a test or simulation from a real operation.
-- Recovery and preservation of data integrity take precedence over convenience.
+- The owner authorizes operations and defines which resources are within scope.
+- The system must clearly report capabilities that are unavailable or have not been verified.
+- Detection and reputation results provide evidence for review. They do not grant authorization or establish that a file is safe. Unknown reputation does not indicate malware.
+- Tests and simulations must be clearly distinguished from real operations.
+- Data integrity and recovery take priority. Verify recovery before enabling operations that change system state.
 - Do not send file contents or personal paths to reputation providers automatically.
 - No irreversible deletion, disk wipe, destruction of encryption keys, remote activation, or covert execution. See [SECURITY.md](SECURITY.md).
 
 ## Experimental Rust preview (0.4.0-alpha.2)
 
-This package performs read-only system inventory, passive resource snapshots, config validation and synthetic assessment. It does not install privileged services, inspect real files for malware, contact an external provider, persist reputation or execute protection profiles. Test using an ordinary user account. It is not a substitute for established endpoint protection or full-disk encryption.
+This package provides read-only system inventory, passive resource measurements, configuration validation, and synthetic assessments. It does not install privileged services, scan real files for malware, contact external providers, store reputation results, or execute protection profiles. Use a regular user account when testing. It does not replace established endpoint protection or full-disk encryption.
 
 ## Reporting
 
-Follow the [security reporting policy](SECURITY.md). Do not include authentication secrets, personal filenames or sensitive user data in public reports. A claimed capability must have tests and documented limitations before it is offered as a supported feature.
-
-## Español
-
-SafeHalt está orientado al propietario autorizado del equipo. Este documento establece límites de confianza y alcance, no acredita la eficacia de la implementación histórica en Python. El prototipo Rust de observación no modifica el sistema, realiza consultas externas ni ejecuta acciones de protección. Una reputación desconocida no equivale a malware y una alerta no sustituye la autorización del propietario. La recuperación deberá comprobarse antes de permitir operaciones que cambien el estado real del equipo.
+Follow the [security reporting policy](SECURITY.md). Do not include credentials, personal file names, or sensitive user data in public reports. A feature must have tests, supporting evidence, and documented limitations before it is presented as a supported capability.

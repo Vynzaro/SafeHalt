@@ -1,52 +1,52 @@
-# SafeHalt — hoja de ruta / roadmap
+# SafeHalt — Roadmap
 
-**Estado:** propuesta de desarrollo, 28 de noviembre de 2026. Los hitos se promueven por resultados verificables, no por fecha. La versión base en Python permanece disponible mientras la migración Rust se valida independientemente.
+**Status:** Development plan, November 28, 2026. Each milestone depends on verified results rather than a fixed release date. The existing Python version remains available while the independent Rust implementation is developed and tested.
 
-## Visión / Vision
+## Vision
 
-Plataforma libre de seguridad y respuesta local para equipos Linux. Rust será el lenguaje principal; C y C++ podrán emplearse cuando una dependencia madura, una interfaz del sistema o una mejora de rendimiento medida lo justifique.
+SafeHalt is an open-source endpoint security platform for Linux. It aims to provide adaptive resource management, external reputation checks, clear threat assessments, and authorized, recoverable protection.
 
-Open-source Linux endpoint security with adaptive resource use, external reputation, explainable advisory findings and authorized, recoverable protection. Rust-first, with justified native dependencies.
+Rust is the primary language. C and C++ may be used where a mature dependency, a native system interface, or a measurable performance improvement justifies their use.
 
-## Hitos
+## Milestones
 
-| Hito | Entregables | Condición de salida |
+| Milestone | Deliverables | Completion criteria |
 |---|---|---|
-| 0.4 Foundation | Base Rust independiente, inventario pasivo, configuración validada, simulación, CI, arquitectura y modelo de seguridad. | Compilar y pasar pruebas de unidades e integración; revisión de alcance y compatibilidad básica. |
-| 0.5 Performance | Metodología de calibración por equipo; métricas, presupuesto de recursos y diagnóstico opcional acotado. | Comparar línea base sin SafeHalt, reposo, carga habitual y escenarios controlados; registrar interferencia y límites. |
-| 0.6 Detection | Escaneo solicitado por el usuario, integridad y observaciones explicables; evaluar YARA-X y otros motores de análisis. | Pruebas con datos inocuos, corpus legítimo y métricas de falsos positivos; sin ejecución de muestras. |
-| 0.7 Reputation | Adaptadores a fuentes externas autorizadas, normalización de resultados, caché mínima, límites y tratamiento de indisponibilidad. | Contratos verificados, cuotas respetadas, sin cargas automáticas de archivos y pruebas de fallos de red con respuestas simuladas. |
-| 0.8 Protection & recovery | Diseño y revisión de políticas, autorización explícita, recuperación reversible y pruebas controladas. | Conservar disponibilidad e integridad; probar recuperación antes de habilitar cambios autorizados. |
-| 0.9 Integration | Integración, pruebas en distribuciones, empaquetado, documentación y revisión de dependencias. | Matriz Linux documentada, instalación y desinstalación verificadas, revisión de fallos y regresiones. |
-| 1.0 Stable | Versión estable y documentada. | Auditoría, compatibilidad y límites publicados, evidencia de fiabilidad, política de actualizaciones. |
+| 0.4 Foundation | Independent Rust implementation, passive system inventory, configuration validation, simulation, CI, architecture and security model. | Successful compilation, unit and integration tests, review of scope, and basic compatibility checks. |
+| 0.5 Performance | Hardware-specific calibration, resource measurements, workload budgets and optional, controlled diagnostics. | Compare a baseline without SafeHalt against idle, normal and controlled workloads; document performance impact and limitations. |
+| 0.6 Detection | User-requested file scanning, integrity checks and explainable findings; evaluate YARA-X and other analysis engines. | Test with harmless data and legitimate software, measure false positives, and avoid executing malware samples. |
+| 0.7 Reputation | Adapters for approved external sources, normalized results, a minimal cache, request limits and availability handling. | Verify API terms, respect quotas, exclude automatic file uploads, and test network failures with simulated responses. |
+| 0.8 Protection & Recovery | Policy design and review, explicit authorization, reversible recovery and controlled testing. | Preserve system availability and data integrity; verify recovery before enabling authorized changes. |
+| 0.9 Integration | Engine integration, Linux distribution testing, packaging, documentation and dependency review. | Publish the Linux compatibility matrix, verify installation and removal, and review failures and regressions. |
+| 1.0 Stable | First stable, documented release. | Complete a security review, publish compatibility and limitations, demonstrate reliability, and establish an update policy. |
 
-## Backlog inicial
+## Initial backlog
 
-| ID | Prioridad | Motor | Tarea | Estado en esta propuesta |
+| ID | Priority | Engine | Task | Status |
 |---|---|---|---|---|
-| SH-01 | P0 | SHC | Separar el prototipo Rust del instalador Python. | Incluido |
-| SH-02 | P0 | SHC | Establecer compilación y comprobaciones automatizadas. | Workflow propuesto; verificar ejecución |
-| SH-03 | P0 | SHC / SRV | Documentar alcance, límites de confianza y recuperación. | Diseño inicial incluido |
-| SH-04 | P0 | SPE | Inventario pasivo y métricas iniciales sin umbrales universales. | Incluido; calibración pendiente |
-| SH-05 | P1 | SDE / SRE | Modelar evidencia, reputación desconocida y resultados conflictivos. | Simulación incluida |
-| SH-06 | P1 | SRE | Verificar términos, privacidad, cuotas y cobertura de los proveedores antes de integrar consultas. | Pendiente |
-| SH-07 | P1 | SPE | Medir recursos en equipos modestos y distintos tipos de carga. | Pendiente |
-| SH-08 | P1 | SDE | Evaluar motores locales con archivos inocuos y software legítimo. | Pendiente |
-| SH-09 | P1 | SRV / SPT | Validar recuperación y revisión de autorización antes de activar cualquier mecanismo real. | Pendiente |
-| SH-10 | P2 | SHC | Diseñar asistente CLI/TUI bilingüe, instalación y desinstalación. | Pendiente |
+| SH-01 | P0 | SHC | Separate the Rust preview from the Python installer. | Implemented |
+| SH-02 | P0 | SHC | Establish automated build and quality checks. | CI passed on Ubuntu; broader compatibility remains unverified |
+| SH-03 | P0 | SHC / SRV | Document scope, trust boundaries, and recovery requirements. | Initial design included |
+| SH-04 | P0 | SPE | Provide passive inventory and initial metrics without universal thresholds. | Implemented; calibration pending |
+| SH-05 | P1 | SDE / SRE | Model evidence, unknown reputation, and conflicting results. | Synthetic simulation included |
+| SH-06 | P1 | SRE | Review provider terms, privacy, quotas, and coverage before integrating lookups. | Pending |
+| SH-07 | P1 | SPE | Measure resource usage on modest hardware under different workloads. | Pending |
+| SH-08 | P1 | SDE | Evaluate local engines with harmless files and legitimate software. | Pending |
+| SH-09 | P1 | SRV / SPT | Validate recovery and authorization requirements before enabling real operations. | Pending |
+| SH-10 | P2 | SHC | Design a bilingual CLI/TUI setup wizard and installation and removal processes. | Pending |
 
-Estas identificaciones son referencias de diseño, no números de issues de GitHub. Crear issues por entregable y milestones cuando se apruebe cada fase, evitando duplicaciones.
+These IDs are planning references, not GitHub issue numbers. Create issues for individual deliverables and milestones as each phase is approved, avoiding duplicate work.
 
-## Compatibilidad y medición
+## Compatibility and performance measurement
 
-Comenzar por Fedora, Ubuntu/Debian y Arch en instalaciones de prueba. Publicar el hardware real y las capacidades detectadas; no inferir compatibilidad a partir del nombre de la distribución. Solo ampliar la matriz con resultados comprobados.
+Begin testing with Fedora, Ubuntu, Debian, and Arch Linux. Document the actual hardware and detected capabilities, and expand the compatibility matrix only when new results have been verified. A distribution name alone does not establish compatibility.
 
-Evaluar inicio del programa, memoria residente, CPU, I/O, latencia, uso de red, estabilidad y falsos positivos. No prometer una cantidad universal de memoria o CPU sin mediciones. Comparar situaciones equivalentes con y sin SafeHalt.
+Measure startup time, memory usage, CPU usage, disk I/O, latency, network activity, stability, and false positives. Compare equivalent workloads with and without SafeHalt. Do not promise universal resource limits without measured evidence.
 
-## Reglas de contribución
+## Contribution principles
 
-- Las pruebas iniciales utilizan datos sintéticos, software legítimo y entornos aislados.
-- Proteger `main` mediante revisión y comprobaciones antes de fusionar cambios.
-- Cada versión debe identificar capacidades reales, experimentales y pendientes.
-- Mantener la licencia GPL-3.0-or-later; revisar avisos y licencias de cada dependencia.
-- Mantener los límites de [SECURITY.md](../SECURITY.md).
+- Initial testing uses synthetic data, legitimate software, and isolated environments.
+- Protect `main` through review and automated checks before merging changes.
+- Each release must identify implemented, experimental, and planned features.
+- Maintain the GPL-3.0-or-later license and review the license terms and notices of each dependency.
+- Follow the boundaries defined in [SECURITY.md](../SECURITY.md).
