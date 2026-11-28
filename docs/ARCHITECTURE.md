@@ -4,9 +4,9 @@ This document describes the planned architecture of SafeHalt. The `rust/` direct
 
 ## Engines and responsibilities
 
-| ID | Engine | Responsibility | Current status (alpha.2) |
+| ID | Engine | Responsibility | Current status (alpha.3) |
 |---|---|---|---|
-| SHC | Core | CLI and TUI, configuration, coordination, diagnostics, and authorization. | Initial CLI and configuration validation |
+| SHC | Core | CLI and TUI, configuration, coordination, diagnostics, and authorization. | Terminal dashboard, interactive installer, CLI and configuration validation |
 | SDE | Detection | Threat observations and reports, supported by evidence and an assessment of confidence. | Synthetic assessment; no scanner yet |
 | SRE | Reputation | Consult external sources and maintain a limited cache of results. | Data types and freshness checks; no network client or persistent storage yet |
 | SPT | Protection | Manage authorized local protection profiles. | Design only |
@@ -40,6 +40,10 @@ Every supported release must include verified, prebuilt Linux packages. End user
 The current Rust preview uses static Linux executables for `x86_64` and `aarch64`. Each package must pass native tests, a check for dynamic library dependencies, archive checksum verification, and an installation test. Include the license, corresponding source code, and build information with each binary package.
 
 The release workflow verifies the entire package set. A version tag matching the Cargo package version can then prepare a draft GitHub release with both archives and their SHA-256 checksums. A maintainer reviews and publishes the draft; failed or incomplete package builds cannot reach this step.
+
+## Terminal experience
+
+The `0.4.0-alpha.3` interface uses the Rust standard library for a line-driven terminal dashboard and a matching POSIX shell wizard for installation. It supports colored or plain text and requires no terminal framework or additional runtime. The dashboard only presents implemented, read-only and simulated features; it does not create a background service or grant permission to perform protection operations. Direct commands retain plain output for scripts and automated tests. The installer presents the license and scope, verifies the package, allows selection of a user-writable destination, and requires confirmation before copying or replacing the executable.
 
 ## Protection and recovery
 

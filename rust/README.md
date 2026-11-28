@@ -1,4 +1,4 @@
-# SafeHalt Next — 0.4.0-alpha.2
+# SafeHalt Next — 0.4.0-alpha.3
 
 An independent Rust foundation for SafeHalt. The original Python 0.3 implementation and its installer remain separate. This experimental preview supports observation and simulation only. It is not yet an antivirus or an active incident response service.
 
@@ -6,7 +6,13 @@ An independent Rust foundation for SafeHalt. The original Python 0.3 implementat
 
 Prebuilt packages are the recommended way to use SafeHalt. GitHub Actions builds self-contained executables for Linux `x86_64` and `aarch64`, checks their runtime dependencies, and tests the packaged installation on native runners. Development artifacts are available from successful workflow runs for a limited time. Version tags prepare draft releases with both verified packages for maintainer review and publication.
 
-Extract the archive, enter its directory, and run `sh install.sh`. This installs `safehalt-next` in `~/.local/bin` without Rust, Cargo, Python, a compiler, or elevated privileges. The executable can also be used directly from the archive. See the [package instructions](packaging/README.md) for checksums and installation options.
+Extract the archive, enter its directory, and run `sh install.sh`. The terminal setup wizard checks the package, presents the license and scope, lets you choose the destination, and requests confirmation before installation. It can launch the dashboard immediately after completion. The default destination is `~/.local/bin` and no Rust, Cargo, Python, additional compiler, or elevated privileges are required. See the [package instructions](packaging/README.md) for checksums and unattended installation options.
+
+## Terminal dashboard
+
+Run `safehalt-next` in an interactive terminal to open the dashboard, or select it explicitly with `safehalt-next ui`. Choose a numbered option and press Enter to navigate. The dashboard presents diagnostics, passive performance measurements, all six engine statuses, configuration validation, synthetic assessments, and project information. Planned capabilities are clearly labeled.
+
+The installer and dashboard share a lightweight visual design using standard terminal colors and borders. Set `NO_COLOR=1` for plain text. Direct commands remain available for scripts; output is plain when redirected. No background service is needed for the interface.
 
 ## Build from source (developers)
 
@@ -15,6 +21,7 @@ Building from source is optional and intended for contributors. Run the followin
 ```sh
 cargo check --locked
 cargo test --locked
+cargo run --locked -- ui
 cargo run --locked -- doctor
 cargo run --locked -- performance status
 cargo run --locked -- config validate examples/safehalt.conf
@@ -23,6 +30,7 @@ cargo run --locked -- test
 
 | Command | Purpose |
 |---|---|
+| `ui` | Opens the interactive dashboard. |
 | `doctor` | Reports available system interfaces without certifying compatibility. |
 | `performance status` | Collects a passive performance snapshot without running a benchmark or changing resource usage policies. |
 | `config validate` | Validates the experimental key-value configuration without writing or installing it. |

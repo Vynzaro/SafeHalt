@@ -70,10 +70,42 @@ tar -xzf "$dist_dir/$package_name.tar.gz" -C "$stage/unpacked"
 unpacked="$stage/unpacked/$package_name"
 (cd "$unpacked" && sha256sum -c SHA256SUMS)
 "$unpacked/safehalt-next" --version
-sh "$unpacked/install.sh" --dest "$stage/installed"
+sh "$unpacked/install.sh" --dest "$stage/installed" --non-interactive --accept-terms
 "$stage/installed/safehalt-next" doctor
 "$stage/installed/safehalt-next" performance status
 "$stage/installed/safehalt-next" test
-sh "$unpacked/install.sh" --dest "$stage/installed"
+sh "$unpacked/install.sh" --dest "$stage/installed" --non-interactive --accept-terms
+
+# Exercise the default installer and dashboard in real pseudo-terminals.
+printf -v wizard_command 'sh %q --dest %q' "$unpacked/install.sh" "$stage/wizard-installed"
+printf 'a\n1\ni\nl\n3\n\nq\n' | \
+    env -u NO_COLOR TERM=xterm-256color COLUMNS=68 script -qec "$wizard_command" /dev/null \
+    > "$stage/wizard.log"
+[[ -x "$stage/wizard-installed/safehalt-next" ]]
+grep -Fq 'TERMS AND SCOPE' "$stage/wizard.log"
+grep -Fq 'INSTALLATION  /  COMPLETE' "$stage/wizard.log"
+grep -Fq 'ENGINE STATUS' "$stage/wizard.log"
+grep -Fq 'SafeHalt session closed' "$stage/wizard.log"
+grep -Fq $'\033[1;38;5;45m' "$stage/wizard.log"
+
+printf -v decline_command 'sh %q --dest %q' "$unpacked/install.sh" "$stage/declined"
+if printf 'd\n' | env NO_COLOR=1 TERM=xterm-256color script -qec "$decline_command" /dev/null > "$stage/decline.log"; then
+    echo 'Declining installation unexpectedly succeeded' >&2
+    exit 1
+else
+    [[ $? -eq 3 ]]
+fi
+[[ ! -e "$stage/declined" ]]
+grep -Fq 'No installation changes were made' "$stage/decline.log"
+if grep -Fq $'\033' "$stage/decline.log"; then
+    echo 'NO_COLOR output unexpectedly contains terminal control sequences' >&2
+    exit 1
+fi
+
+printf -v dashboard_command '%q' "$stage/wizard-installed/safehalt-next"
+printf 'q\n' | env NO_COLOR=1 TERM=xterm-256color script -qec "$dashboard_command" /dev/null > "$stage/dashboard.log"
+grep -Fq 'DASHBOARD' "$stage/dashboard.log"
+grep -Fq 'SafeHalt session closed' "$stage/dashboard.log"
+printf 'Interactive installer, decline path, launch, and dashboard verified.\n'
 
 printf 'Package verified: %s\n' "$dist_dir/$package_name.tar.gz"

@@ -26,6 +26,31 @@ pub fn assess(observation: Observation, verdict: Verdict) -> Assessment {
     }
 }
 
+pub fn simulation_lines() -> Vec<String> {
+    let mut lines = vec!["Synthetic assessment only; no system changes.".into()];
+    for (label, observation, reputation) in [
+        (
+            "resource usage alone",
+            Observation::ResourceAnomaly,
+            Verdict::Unknown,
+        ),
+        (
+            "pattern match with unavailable reputation",
+            Observation::SuspiciousPattern,
+            Verdict::Unavailable,
+        ),
+        (
+            "known malicious reputation",
+            Observation::SuspiciousPattern,
+            Verdict::KnownMalicious,
+        ),
+    ] {
+        let assessment = assess(observation, reputation);
+        lines.push(format!("{label}: {assessment:?}"));
+    }
+    lines
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

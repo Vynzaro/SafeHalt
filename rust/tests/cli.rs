@@ -1,4 +1,5 @@
-use std::process::Command;
+use std::io::Write;
+use std::process::{Command, Stdio};
 
 fn safehalt(args: &[&str]) -> std::process::Output {
     Command::new(env!("CARGO_BIN_EXE_safehalt-next"))
@@ -36,4 +37,30 @@ fn simulation_is_explicitly_advisory() {
 fn real_activation_is_not_exposed() {
     let output = safehalt(&["trigger"]);
     assert_eq!(output.status.code(), Some(2));
+}
+
+#[test]
+fn no_arguments_remain_non_interactive_for_scripts() {
+    let output = safehalt(&[]);
+    assert!(output.status.success());
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(text.contains("Usage:"));
+    assert!(!text.contains("Select [1-6, Q]"));
+}
+
+#[test]
+fn explicit_dashboard_supports_plain_input_and_quit() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_safehalt-next"))
+        .arg("ui")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("run dashboard");
+    child.stdin.take().unwrap().write_all(b"6\n\nq\n").unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success());
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(text.contains("ABOUT SAFEHALT"));
+    assert!(text.contains(env!("CARGO_PKG_VERSION")));
+    assert!(!text.contains('\x1b'));
 }

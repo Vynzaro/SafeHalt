@@ -27,20 +27,22 @@ fn device_count(path: &str) -> Option<usize> {
         .ok()
 }
 
-pub fn report() {
-    println!("SafeHalt Next: passive capability inventory");
-    println!("OS: {}", std::env::consts::OS);
+pub fn report_lines() -> Vec<String> {
+    let mut lines = vec![
+        "SafeHalt Next: passive capability inventory".into(),
+        format!("OS: {}", std::env::consts::OS),
+    ];
     if let Ok(release) = fs::read_to_string("/etc/os-release") {
-        println!(
+        lines.push(format!(
             "Distribution: {}",
             os_pretty_name(&release).unwrap_or("unknown")
-        );
+        ));
     }
     if let Ok(init) = fs::read_to_string("/proc/1/comm") {
-        println!("PID 1: {}", init.trim());
+        lines.push(format!("PID 1: {}", init.trim()));
     }
     if let Ok(kernel) = fs::read_to_string("/proc/sys/kernel/osrelease") {
-        println!("Kernel: {}", kernel.trim());
+        lines.push(format!("Kernel: {}", kernel.trim()));
     }
     for (label, path) in [
         ("Memory statistics", "/proc/meminfo"),
@@ -55,7 +57,7 @@ pub fn report() {
         } else {
             "unavailable"
         };
-        println!("{label}: {status}");
+        lines.push(format!("{label}: {status}"));
     }
     for (label, path) in [
         (
@@ -65,7 +67,7 @@ pub fn report() {
         ("Graphics class", "/sys/class/drm"),
         ("Hardware monitor class", "/sys/class/hwmon"),
     ] {
-        println!("{label}: {}", describe_presence(path));
+        lines.push(format!("{label}: {}", describe_presence(path)));
     }
     for (label, path) in [
         (
@@ -74,12 +76,13 @@ pub fn report() {
         ),
         ("Bluetooth class entries", "/sys/class/bluetooth"),
     ] {
-        match device_count(path) {
-            Some(count) => println!("{label}: {count}"),
-            None => println!("{label}: not detected"),
-        }
+        lines.push(match device_count(path) {
+            Some(count) => format!("{label}: {count}"),
+            None => format!("{label}: not detected"),
+        });
     }
-    println!("Read-only inventory; no active compatibility or hardware stress test performed.");
+    lines.push("Read-only inventory; no active compatibility or hardware stress test performed.".into());
+    lines
 }
 
 #[cfg(test)]

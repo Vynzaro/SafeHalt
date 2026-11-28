@@ -103,12 +103,14 @@ impl Settings {
         })
     }
 
-    pub fn report(&self) {
-        println!("Configuration valid (observation only)");
-        println!("Reputation provider preference: {:?}", self.reputation_provider);
-        println!("Cache TTL: {} seconds", self.cache_ttl_seconds);
-        println!("Cache maximum entries: {}", self.cache_max_entries);
-        println!("External lookups and cache storage are not implemented in this alpha.");
+    pub fn report_lines(&self) -> Vec<String> {
+        vec![
+            "Configuration valid (observation only)".into(),
+            format!("Reputation provider preference: {:?}", self.reputation_provider),
+            format!("Cache TTL: {} seconds", self.cache_ttl_seconds),
+            format!("Cache maximum entries: {}", self.cache_max_entries),
+            "External lookups and cache storage are not implemented in this alpha.".into(),
+        ]
     }
 }
 

@@ -41,35 +41,36 @@ fn parse_loadavg(input: &str) -> Option<[f64; 3]> {
         .then_some(values)
 }
 
-pub fn report() {
-    println!("Passive performance snapshot (no load generated)");
-    match std::thread::available_parallelism() {
-        Ok(threads) => println!("Logical CPU capacity available to this process: {threads}"),
-        Err(_) => println!("Logical CPU capacity: unavailable"),
-    }
+pub fn report_lines() -> Vec<String> {
+    let mut lines = vec!["Passive performance snapshot (no load generated)".into()];
+    lines.push(match std::thread::available_parallelism() {
+        Ok(threads) => format!("Logical CPU capacity available to this process: {threads}"),
+        Err(_) => "Logical CPU capacity: unavailable".into(),
+    });
     match fs::read_to_string("/proc/meminfo")
         .ok()
         .and_then(|input| parse_meminfo(&input))
     {
         Some(memory) => {
-            println!("System memory total: {} KiB", memory.total_kib);
-            match memory.available_kib {
-                Some(value) => println!("System memory available: {value} KiB"),
-                None => println!("System memory available: unavailable"),
-            }
+            lines.push(format!("System memory total: {} KiB", memory.total_kib));
+            lines.push(match memory.available_kib {
+                Some(value) => format!("System memory available: {value} KiB"),
+                None => "System memory available: unavailable".into(),
+            });
         }
-        None => println!("System memory: unavailable"),
+        None => lines.push("System memory: unavailable".into()),
     }
     match fs::read_to_string("/proc/loadavg")
         .ok()
         .and_then(|input| parse_loadavg(&input))
     {
         Some([one, five, fifteen]) => {
-            println!("System load average (1/5/15 min): {one:.2} {five:.2} {fifteen:.2}");
+            lines.push(format!("System load average (1/5/15 min): {one:.2} {five:.2} {fifteen:.2}"));
         }
-        None => println!("System load averages: unavailable"),
+        None => lines.push("System load averages: unavailable".into()),
     }
-    println!("Calibration: not implemented; no performance mode selected from this sample.");
+    lines.push("Calibration: not implemented; no performance mode selected from this sample.".into());
+    lines
 }
 
 #[cfg(test)]

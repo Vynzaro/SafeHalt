@@ -12,7 +12,7 @@ SafeHalt is a local security project intended for authorized Linux workstation o
 - Do not send file contents or personal paths to reputation providers automatically.
 - No irreversible deletion, disk wipe, destruction of encryption keys, remote activation, or covert execution. See [SECURITY.md](SECURITY.md).
 
-## Experimental Rust preview (0.4.0-alpha.2)
+## Experimental Rust preview (0.4.0-alpha.3)
 
 This package provides read-only system inventory, passive resource measurements, configuration validation, and synthetic assessments. It does not install privileged services, scan real files for malware, contact external providers, store reputation results, or execute protection profiles. Use a regular user account when testing. It does not replace established endpoint protection or full-disk encryption.
 

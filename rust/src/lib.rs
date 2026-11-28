@@ -4,3 +4,4 @@ pub mod detection;
 pub mod doctor;
 pub mod performance;
 pub mod reputation;
+pub mod ui;

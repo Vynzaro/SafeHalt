@@ -1,46 +1,27 @@
-use safehalt_next::{config, detection, doctor, performance, reputation};
+use safehalt_next::{config, detection, doctor, performance, ui};
 use std::env;
 use std::process::ExitCode;
 
 const HELP: &str = "SafeHalt Next (experimental)\n\
-Usage:\n  safehalt-next doctor\n  safehalt-next performance status\n\
+Usage:\n  safehalt-next ui\n  safehalt-next doctor\n  safehalt-next performance status\n\
   safehalt-next config validate <file>\n  safehalt-next test\n\
-  safehalt-next --version\nAll commands are read-only or simulated. No elevated privileges required.";
+  safehalt-next --version\nAn interactive terminal opens the dashboard by default.\n\
+All commands are read-only or simulated. No elevated privileges required.";
 
 fn run(args: &[String]) -> Result<(), String> {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     match args.as_slice() {
+        [] if ui::interactive_terminal() => ui::launch().map_err(|e| e.to_string())?,
         [] | ["help"] | ["--help"] | ["-h"] => println!("{HELP}"),
+        ["ui"] => ui::launch().map_err(|e| e.to_string())?,
         ["--version"] => println!("SafeHalt Next {}", env!("CARGO_PKG_VERSION")),
-        ["doctor"] => doctor::report(),
-        ["performance", "status"] => performance::report(),
+        ["doctor"] => ui::present("SYSTEM DIAGNOSTICS", &doctor::report_lines()).map_err(|e| e.to_string())?,
+        ["performance", "status"] => ui::present("PERFORMANCE OVERVIEW", &performance::report_lines()).map_err(|e| e.to_string())?,
         ["config", "validate", path] => {
             let settings = config::Settings::load(path)?;
-            settings.report();
+            ui::present("CONFIGURATION RESULT", &settings.report_lines()).map_err(|e| e.to_string())?;
         }
-        ["test"] => {
-            println!("Synthetic assessment only; no system changes.");
-            for (label, observation, reputation) in [
-                (
-                    "resource usage alone",
-                    detection::Observation::ResourceAnomaly,
-                    reputation::Verdict::Unknown,
-                ),
-                (
-                    "pattern match with unavailable reputation",
-                    detection::Observation::SuspiciousPattern,
-                    reputation::Verdict::Unavailable,
-                ),
-                (
-                    "known malicious reputation",
-                    detection::Observation::SuspiciousPattern,
-                    reputation::Verdict::KnownMalicious,
-                ),
-            ] {
-                let assessment = detection::assess(observation, reputation);
-                println!("{label}: {assessment:?}");
-            }
-        }
+        ["test"] => ui::present("SIMULATED ASSESSMENT", &detection::simulation_lines()).map_err(|e| e.to_string())?,
         _ => return Err(format!("Unknown arguments.\n{HELP}")),
     }
     Ok(())
