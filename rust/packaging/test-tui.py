@@ -4,6 +4,7 @@ import fcntl
 import os
 import pathlib
 import pty
+import re
 import select
 import signal
 import struct
@@ -12,11 +13,63 @@ import termios
 import time
 
 
+def visible_text(output):
+    """Reconstruct text cells from the ANSI cursor updates emitted by Ratatui."""
+    rows, columns = 32, 115
+    screen = [[" "] * columns for _ in range(rows)]
+    row = column = 0
+    text = bytes(output).decode("utf-8", errors="replace")
+    index = 0
+    while index < len(text):
+        character = text[index]
+        if character == "\x1b":
+            match = re.match(r"\x1b\[([0-?]*)([ -/]*)([@-~])", text[index:])
+            if not match:
+                index += 2
+                continue
+            params, _, command = match.groups()
+            values = [int(part) if part.isdigit() else 0 for part in params.split(";")]
+            first = values[0] or 1
+            if command in ("H", "f"):
+                row = first - 1
+                column = (values[1] if len(values) > 1 else 1) - 1
+            elif command == "G":
+                column = first - 1
+            elif command == "d":
+                row = first - 1
+            elif command == "A":
+                row -= first
+            elif command == "B":
+                row += first
+            elif command == "C":
+                column += first
+            elif command == "D":
+                column -= first
+            elif (command == "J" and values[0] == 2) or (command == "h" and params == "?1049"):
+                screen = [[" "] * columns for _ in range(rows)]
+                row = column = 0
+            elif command == "K" and 0 <= row < rows:
+                for position in range(max(0, column), columns):
+                    screen[row][position] = " "
+            row = max(0, min(rows - 1, row))
+            column = max(0, min(columns, column))
+            index += len(match.group(0))
+            continue
+        if character == "\r":
+            column = 0
+        elif character == "\n":
+            row = min(rows - 1, row + 1)
+        elif character.isprintable() and row < rows and column < columns:
+            screen[row][column] = character
+            column += 1
+        index += 1
+    return "\n".join("".join(line) for line in screen)
+
+
 class Session:
     def __init__(self, argv, environment):
         self.pid, self.fd = pty.fork()
         self.output = bytearray()
-        self.offset = 0
         self.waited = False
         size = struct.pack("HHHH", 32, 115, 0, 0)
         if self.pid == 0:
@@ -37,15 +90,12 @@ class Session:
         return bool(chunk)
 
     def expect(self, text):
-        token = text.encode()
         deadline = time.monotonic() + 15
         while time.monotonic() < deadline:
-            found = self.output.find(token, self.offset)
-            if found >= 0:
-                self.offset = found + len(token)
+            if text in visible_text(self.output):
                 return
             self.read(0.2)
-        raise AssertionError(f"Missing {text!r}; terminal output: {bytes(self.output[-6000:])!r}")
+        raise AssertionError(f"Missing {text!r}; visible terminal:\n{visible_text(self.output)}")
 
     def send(self, key):
         os.write(self.fd, key)
@@ -91,7 +141,7 @@ def main():
     destination = wizard / "bin"
     session = Session(["sh", str(package / "install.sh"), "--dest", str(destination)], environment(wizard))
     try:
-        session.expect("Choose installation mode")
+        session.expect("Install mode")
         session.send(b"\r")
         session.expect("Terms and scope")
         session.send(b"a")
@@ -114,7 +164,7 @@ def main():
     declined = stage / "declined"
     session = Session(["sh", str(package / "install.sh"), "--dest", str(declined / "bin")], environment(declined, True))
     try:
-        session.expect("Choose installation mode")
+        session.expect("Install mode")
         session.send(b"\r")
         session.expect("Terms and scope")
         session.send(b"d")
@@ -127,7 +177,7 @@ def main():
     portable = stage / "portable"
     session = Session(["sh", str(package / "install.sh"), "--mode", "portable"], environment(portable))
     try:
-        session.expect("Choose installation mode")
+        session.expect("Install mode")
         session.send(b"\r")
         session.expect("Terms and scope")
         session.send(b"a")

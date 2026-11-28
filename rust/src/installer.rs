@@ -151,7 +151,7 @@ fn render(frame: &mut Frame, wizard: &Wizard, palette: Palette) -> Rect {
                 else { Layout::vertical([Constraint::Length(5), Constraint::Min(1)]).split(panel) };
             let mut selection = ListState::default();
             selection.select(Some(wizard.selected));
-            frame.render_stateful_widget(List::new(MODES.map(|mode| ListItem::new(mode.label()))).block(palette.panel("Choose installation mode")).highlight_symbol("› ").highlight_style(palette.selected()), split[0], &mut selection);
+            frame.render_stateful_widget(List::new(MODES.map(|mode| ListItem::new(mode.label()))).block(palette.panel("Install mode")).highlight_symbol("› ").highlight_style(palette.selected()), split[0], &mut selection);
             let body = format!("{}\n\n{}\n\nThe UI libraries are compiled into the prebuilt executable. No Rust, Cargo or Python installation is required.", wizard.mode().label(), wizard.mode().description());
             frame.render_widget(Paragraph::new(body).block(palette.panel("Details")).wrap(Wrap { trim: false }), split[1]);
             split[0]
