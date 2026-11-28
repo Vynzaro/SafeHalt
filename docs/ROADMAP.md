@@ -34,7 +34,7 @@ Rust is the primary language. C and C++ may be used where a mature dependency, a
 | SH-08 | P1 | SDE | Evaluate local engines with harmless files and legitimate software. | Pending |
 | SH-09 | P1 | SRV / SPT | Validate recovery and authorization requirements before enabling real operations. | Pending |
 | SH-10 | P2 | SHC | Design a bilingual CLI/TUI setup wizard and installation and removal processes. | Pending |
-| SH-11 | P0 | SHC | Build self-contained native Linux packages with a user-level installer and corresponding source. | Packaging workflow included; verify each target before distribution |
+| SH-11 | P0 | SHC | Build self-contained native Linux packages with a user-level installer and corresponding source. | Packages and installation verified on native x86_64 and aarch64 runners |
 
 These IDs are planning references, not GitHub issue numbers. Create issues for individual deliverables and milestones as each phase is approved, avoiding duplicate work.
 
@@ -50,5 +50,6 @@ Measure startup time, memory usage, CPU usage, disk I/O, latency, network activi
 - Protect `main` through review and automated checks before merging changes.
 - Each release must identify implemented, experimental, and planned features.
 - Each release must provide tested, prebuilt packages for its supported architectures. Building from source remains an optional contributor workflow.
+- A matching version tag prepares a draft GitHub release only after both packages pass verification. Publishing that draft remains a separate review step.
 - Maintain the GPL-3.0-or-later license and review the license terms and notices of each dependency.
 - Follow the boundaries defined in [SECURITY.md](../SECURITY.md).

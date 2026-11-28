@@ -39,6 +39,8 @@ Every supported release must include verified, prebuilt Linux packages. End user
 
 The current Rust preview uses static Linux executables for `x86_64` and `aarch64`. Each package must pass native tests, a check for dynamic library dependencies, archive checksum verification, and an installation test. Include the license, corresponding source code, and build information with each binary package.
 
+The release workflow verifies the entire package set. A version tag matching the Cargo package version can then prepare a draft GitHub release with both archives and their SHA-256 checksums. A maintainer reviews and publishes the draft; failed or incomplete package builds cannot reach this step.
+
 ## Protection and recovery
 
 Protection profiles are separate from detection reports. A threat report alone does not execute protection operations. Changes to the system or its data require the owner's explicit authorization, a defined scope, and a verified recovery process. The repository's security policy excludes remote activation, covert execution, irreversible deletion, and encryption-key destruction.

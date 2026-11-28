@@ -4,7 +4,7 @@ An independent Rust foundation for SafeHalt. The original Python 0.3 implementat
 
 ## Install a prebuilt Linux package
 
-Prebuilt packages are the recommended way to use SafeHalt. GitHub Actions builds self-contained executables for Linux `x86_64` and `aarch64`, checks their runtime dependencies, and tests the packaged installation on native runners. Download a matching package from a successful workflow run or a future GitHub release; do not use a failed or incomplete build.
+Prebuilt packages are the recommended way to use SafeHalt. GitHub Actions builds self-contained executables for Linux `x86_64` and `aarch64`, checks their runtime dependencies, and tests the packaged installation on native runners. Development artifacts are available from successful workflow runs for a limited time. Version tags prepare draft releases with both verified packages for maintainer review and publication.
 
 Extract the archive, enter its directory, and run `sh install.sh`. This installs `safehalt-next` in `~/.local/bin` without Rust, Cargo, Python, a compiler, or elevated privileges. The executable can also be used directly from the archive. See the [package instructions](packaging/README.md) for checksums and installation options.
 

@@ -82,3 +82,55 @@ jobs:
             rust/dist/*.tar.gz
             rust/dist/*.tar.gz.sha256
           if-no-files-found: error
+
+  verify-packages:
+    name: Verify complete release assets
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: safehalt-next-linux-*
+          merge-multiple: true
+          path: release-assets
+      - name: Verify package set and checksums
+        run: bash rust/packaging/verify-release.sh release-assets
+
+  draft-release:
+    name: Prepare draft GitHub release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: verify-packages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: safehalt-next-linux-*
+          merge-multiple: true
+          path: release-assets
+      - name: Prepare verified draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          bash rust/packaging/verify-release.sh release-assets "$RELEASE_TAG"
+          version=${RELEASE_TAG#v}
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo 'A release already exists. Review it manually; this job will not replace it.' >&2
+            exit 1
+          fi
+          flags=(--draft --verify-tag --title "SafeHalt Next $version")
+          if [[ "$version" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$RELEASE_TAG" \
+            "release-assets/safehalt-next-$version-linux-x86_64.tar.gz" \
+            "release-assets/safehalt-next-$version-linux-x86_64.tar.gz.sha256" \
+            "release-assets/safehalt-next-$version-linux-aarch64.tar.gz" \
+            "release-assets/safehalt-next-$version-linux-aarch64.tar.gz.sha256" \
+            "${flags[@]}" \
+            --notes 'Prebuilt Linux packages. Each archive includes the installer, checksums, build information, license, and corresponding source. Review before publishing.'
