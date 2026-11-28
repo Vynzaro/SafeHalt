@@ -1,0 +1,97 @@
+//! Passive capability inventory. Presence of an interface is not a compatibility claim.
+use std::fs;
+
+fn os_pretty_name(input: &str) -> Option<&str> {
+    input.lines().find_map(|line| {
+        let name = line.strip_prefix("PRETTY_NAME=")?;
+        Some(name.trim_matches('"'))
+    })
+}
+
+fn readable(path: &str) -> bool {
+    fs::File::open(path).is_ok()
+}
+
+fn describe_presence(path: &str) -> &'static str {
+    match fs::metadata(path) {
+        Ok(_) => "present",
+        Err(_) => "not detected",
+    }
+}
+
+fn device_count(path: &str) -> Option<usize> {
+    let entries = fs::read_dir(path).ok()?;
+    entries
+        .map(|entry| entry.map(|_| 1usize))
+        .try_fold(0, |sum, value| value.map(|n| sum + n))
+        .ok()
+}
+
+pub fn report() {
+    println!("SafeHalt Next: passive capability inventory");
+    println!("OS: {}", std::env::consts::OS);
+    if let Ok(release) = fs::read_to_string("/etc/os-release") {
+        println!(
+            "Distribution: {}",
+            os_pretty_name(&release).unwrap_or("unknown")
+        );
+    }
+    if let Ok(init) = fs::read_to_string("/proc/1/comm") {
+        println!("PID 1: {}", init.trim());
+    }
+    if let Ok(kernel) = fs::read_to_string("/proc/sys/kernel/osrelease") {
+        println!("Kernel: {}", kernel.trim());
+    }
+    for (label, path) in [
+        ("Memory statistics", "/proc/meminfo"),
+        ("CPU statistics", "/proc/stat"),
+        ("Load averages", "/proc/loadavg"),
+        ("CPU pressure", "/proc/pressure/cpu"),
+        ("Memory pressure", "/proc/pressure/memory"),
+        ("I/O pressure", "/proc/pressure/io"),
+    ] {
+        let status = if readable(path) {
+            "readable"
+        } else {
+            "unavailable"
+        };
+        println!("{label}: {status}");
+    }
+    for (label, path) in [
+        (
+            "cgroups v2 controller interface",
+            "/sys/fs/cgroup/cgroup.controllers",
+        ),
+        ("Graphics class", "/sys/class/drm"),
+        ("Hardware monitor class", "/sys/class/hwmon"),
+    ] {
+        println!("{label}: {}", describe_presence(path));
+    }
+    for (label, path) in [
+        (
+            "Network interfaces (including virtual ones)",
+            "/sys/class/net",
+        ),
+        ("Bluetooth class entries", "/sys/class/bluetooth"),
+    ] {
+        match device_count(path) {
+            Some(count) => println!("{label}: {count}"),
+            None => println!("{label}: not detected"),
+        }
+    }
+    println!("Read-only inventory; no active compatibility or hardware stress test performed.");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_distribution_name_as_data() {
+        assert_eq!(
+            os_pretty_name("ID=fedora\nPRETTY_NAME=\"Fedora Linux\"\n"),
+            Some("Fedora Linux")
+        );
+        assert_eq!(os_pretty_name("ID=arch"), None);
+    }
+}

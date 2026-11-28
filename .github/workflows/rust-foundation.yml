@@ -1,0 +1,43 @@
+name: Rust foundation
+
+on:
+  pull_request:
+    paths:
+      - 'rust/**'
+      - '.github/workflows/rust-foundation.yml'
+  push:
+    branches:
+      - main
+      - dev/safehalt-0.4-foundation
+    paths:
+      - 'rust/**'
+      - '.github/workflows/rust-foundation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Toolchain
+        run: rustc --version && cargo --version
+      - name: Check
+        run: cargo check --locked --all-targets
+      - name: Test
+        run: cargo test --locked
+      - name: Lint
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Build release
+        run: cargo build --locked --release
+      - name: Smoke test
+        run: |
+          ./target/release/safehalt-next --version
+          ./target/release/safehalt-next doctor
+          ./target/release/safehalt-next performance status
+          ./target/release/safehalt-next config validate examples/safehalt.conf
+          ./target/release/safehalt-next test
