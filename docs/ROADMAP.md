@@ -12,7 +12,7 @@ Rust is the primary language. C and C++ may be used where a mature dependency, a
 
 | Milestone | Deliverables | Completion criteria |
 |---|---|---|
-| 0.4 Foundation | Independent Rust implementation, passive system inventory, configuration validation, simulation, CI, architecture and security model. | Successful compilation, unit and integration tests, review of scope, and basic compatibility checks. |
+| 0.4 Foundation | Independent Rust implementation, passive system inventory, configuration validation, simulation, CI, prebuilt packages, architecture and security model. | Successful compilation, unit and integration tests, verified package installation, review of scope, and basic compatibility checks. |
 | 0.5 Performance | Hardware-specific calibration, resource measurements, workload budgets and optional, controlled diagnostics. | Compare a baseline without SafeHalt against idle, normal and controlled workloads; document performance impact and limitations. |
 | 0.6 Detection | User-requested file scanning, integrity checks and explainable findings; evaluate YARA-X and other analysis engines. | Test with harmless data and legitimate software, measure false positives, and avoid executing malware samples. |
 | 0.7 Reputation | Adapters for approved external sources, normalized results, a minimal cache, request limits and availability handling. | Verify API terms, respect quotas, exclude automatic file uploads, and test network failures with simulated responses. |
@@ -34,6 +34,7 @@ Rust is the primary language. C and C++ may be used where a mature dependency, a
 | SH-08 | P1 | SDE | Evaluate local engines with harmless files and legitimate software. | Pending |
 | SH-09 | P1 | SRV / SPT | Validate recovery and authorization requirements before enabling real operations. | Pending |
 | SH-10 | P2 | SHC | Design a bilingual CLI/TUI setup wizard and installation and removal processes. | Pending |
+| SH-11 | P0 | SHC | Build self-contained native Linux packages with a user-level installer and corresponding source. | Packaging workflow included; verify each target before distribution |
 
 These IDs are planning references, not GitHub issue numbers. Create issues for individual deliverables and milestones as each phase is approved, avoiding duplicate work.
 
@@ -48,5 +49,6 @@ Measure startup time, memory usage, CPU usage, disk I/O, latency, network activi
 - Initial testing uses synthetic data, legitimate software, and isolated environments.
 - Protect `main` through review and automated checks before merging changes.
 - Each release must identify implemented, experimental, and planned features.
+- Each release must provide tested, prebuilt packages for its supported architectures. Building from source remains an optional contributor workflow.
 - Maintain the GPL-3.0-or-later license and review the license terms and notices of each dependency.
 - Follow the boundaries defined in [SECURITY.md](../SECURITY.md).

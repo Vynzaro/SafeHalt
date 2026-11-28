@@ -2,9 +2,15 @@
 
 An independent Rust foundation for SafeHalt. The original Python 0.3 implementation and its installer remain separate. This experimental preview supports observation and simulation only. It is not yet an antivirus or an active incident response service.
 
-## Getting started on Linux
+## Install a prebuilt Linux package
 
-Run the following commands from this directory using a regular user account. The package declares Rust and Cargo 1.75 or later; the current CI tests use a newer toolchain.
+Prebuilt packages are the recommended way to use SafeHalt. GitHub Actions builds self-contained executables for Linux `x86_64` and `aarch64`, checks their runtime dependencies, and tests the packaged installation on native runners. Download a matching package from a successful workflow run or a future GitHub release; do not use a failed or incomplete build.
+
+Extract the archive, enter its directory, and run `sh install.sh`. This installs `safehalt-next` in `~/.local/bin` without Rust, Cargo, Python, a compiler, or elevated privileges. The executable can also be used directly from the archive. See the [package instructions](packaging/README.md) for checksums and installation options.
+
+## Build from source (developers)
+
+Building from source is optional and intended for contributors. Run the following commands from this directory using a regular user account. The package declares Rust and Cargo 1.75 or later; the current CI tests use a newer toolchain.
 
 ```sh
 cargo check --locked

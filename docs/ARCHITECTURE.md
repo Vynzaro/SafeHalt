@@ -33,6 +33,12 @@ Calibration must adapt to the individual computer instead of relying on universa
 
 The initial Cargo package uses only the Rust standard library. Evaluate `clap`, `serde`, `toml`, `tracing`, `sysinfo`, `yara-x`, `reqwest` with `rustls`, and `redb` as specific needs arise. C and C++ integrations, such as ClamAV or hwloc, are optional. Review the security, licensing, and resource requirements of native code before introducing it.
 
+## Distribution and installation
+
+Every supported release must include verified, prebuilt Linux packages. End users should not need a compiler, language runtime, or development package manager to install SafeHalt. Build tools and components that can be bundled are resolved during the build. Where a future optional system integration requires software that cannot be bundled, the installer must identify the necessary dependency, handle it during setup through the supported distribution's package manager with the user's authorization, and clearly report unavailable features. Starting SafeHalt must not silently install software or request a development toolchain.
+
+The current Rust preview uses static Linux executables for `x86_64` and `aarch64`. Each package must pass native tests, a check for dynamic library dependencies, archive checksum verification, and an installation test. Include the license, corresponding source code, and build information with each binary package.
+
 ## Protection and recovery
 
 Protection profiles are separate from detection reports. A threat report alone does not execute protection operations. Changes to the system or its data require the owner's explicit authorization, a defined scope, and a verified recovery process. The repository's security policy excludes remote activation, covert execution, irreversible deletion, and encryption-key destruction.
